@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcards Interativos - Lei 12.985/2006 (SEIG-PE)</title>
+    <link rel="shortcut icon" href="favicon.png" type="image/x-icon">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Palette: Navy Blue, Slate, and Pure White */
+        :root {
+            --primary: #1e3a8a;
+            --primary-dark: #172554;
+            --accent: #3b82f6;
+        }
+
+        body {
+            background-color: #f8fafc;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        /* Card Flip Animation */
+        .perspective {
+            perspective: 1000px;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        /* CORREÇÃO AQUI: De 180px para 180deg */
+        .is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-front {
+            background-color: white;
+            border: 2px solid #e2e8f0;
+            color: var(--primary-dark);
+            z-index: 2;
+        }
+
+        .card-back {
+            background-color: var(--primary);
+            color: white;
+            transform: rotateY(180deg);
+            z-index: 1;
+        }
+
+        .no-select {
+            user-select: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-blue-900 text-white py-6 shadow-lg">
+        <div class="container mx-auto px-4 text-center">
+            <h1 class="text-2xl font-bold uppercase tracking-widest">Master Flashcards: SEIG-PE</h1>
+            <p class="text-blue-200 text-sm mt-1">Lei nº 12.985/2006 | Preparatório CPU-PE 2025</p>
+        </div>
+    </header>
+
+    <main class="flex-grow flex flex-col items-center justify-center p-4">
+        
+        <!-- Progress Indicator -->
+        <div class="w-full max-w-md mb-8">
+            <div class="flex justify-between items-end mb-2">
+                <span class="text-slate-500 font-bold text-xs uppercase">Progresso do Estudo</span>
+                <span id="progress-text" class="text-blue-600 font-black text-sm">1 / 100</span>
+            </div>
+            <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                <div id="progress-bar" class="bg-blue-600 h-full transition-all duration-300" style="width: 1%;"></div>
+            </div>
+        </div>
+
+        <!-- Flashcard Container -->
+        <div class="perspective w-full max-w-xl h-80 md:h-96 no-select">
+            <div id="card-inner" class="card-inner" onclick="flipCard()">
+                <!-- Front -->
+                <div class="card-face card-front border-t-8 border-t-blue-600">
+                    <div class="flex flex-col items-center">
+                        <span class="text-slate-400 text-[10px] font-bold uppercase mb-4 tracking-widest">FRENTE</span>
+                        <p id="card-front-text" class="text-lg md:text-2xl font-bold text-center leading-tight">Carregando...</p>
+                        <span class="mt-8 text-slate-300 text-xs italic">Clique para ver a resposta</span>
+                    </div>
+                </div>
+                <!-- Back -->
+                <div class="card-face card-back">
+                    <div class="flex flex-col items-center">
+                        <span class="text-blue-300 text-[10px] font-bold uppercase mb-4 tracking-widest">VERSO (RESPOSTA)</span>
+                        <p id="card-back-text" class="text-base md:text-xl font-medium text-center leading-relaxed">Carregando...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="flex flex-wrap justify-center items-center gap-4 mt-10">
+            <button onclick="prevCard()" class="p-4 bg-white border border-slate-200 rounded-full hover:bg-slate-50 shadow-sm transition active:scale-95 group" title="Anterior">
+                <span class="block transform transition group-hover:-translate-x-1 font-bold">◀</span>
+            </button>
+            
+            <button onclick="shuffleDeck()" class="px-6 py-3 bg-slate-800 text-white rounded-xl font-bold text-sm uppercase tracking-widest hover:bg-slate-700 shadow-md transition active:scale-95">
+                🔀 Embaralhar
+            </button>
+
+            <button onclick="nextCard()" class="p-4 bg-white border border-slate-200 rounded-full hover:bg-slate-50 shadow-sm transition active:scale-95 group" title="Próximo">
+                <span class="block transform transition group-hover:translate-x-1 font-bold">▶</span>
+            </button>
+        </div>
+
+        <div class="mt-8 text-slate-400 text-[10px] uppercase font-bold tracking-widest">
+            Setas do teclado para navegar | Barra de espaço ou Clique para virar
+        </div>
+
+    </main>
+
+    <footer class="bg-slate-100 py-4 text-center text-[10px] text-slate-500 border-t border-slate-200">
+        Material de estudo Analista de TIC - ATI-PE | Foco na Banca FCC.
+    </footer>
+
+    <script>
+        // --- 100 FLASHCARDS (Derived from Law 12.985/2006 and Updates) ---
+        const questions = [
+            { front: "Vinculação do SEIG (Art. 1º)", back: "Secretaria de Administração (SAD)." },
+            { front: "Finalidade do SEIG", back: "Formulação da política de TIC, planejamento, coordenação, controle e execução no âmbito do Executivo." },
+            { front: "Abrangência do SEIG", back: "Administração direta e indireta do Poder Executivo Estadual." },
+            { front: "Ecossistema de TIC (Definição)", back: "Conjunto de elementos interagentes (pessoas, processos, tecnologia) que suportam as políticas públicas digitais." },
+            { front: "Governança de TIC (Definição)", back: "Sistema de direção e controle das atividades de TIC (avaliação, direção e monitoramento)." },
+            { front: "Interoperabilidade (Definição)", back: "Capacidade de diversos sistemas e organizações interagirem para garantir a troca de informações." },
+            { front: "Solução Corporativa de TIC (Definição)", back: "Hardware, software ou serviço de TIC de uso comum ou transversal para diversos órgãos." },
+            { front: "Computação em Nuvem (Definição na Lei)", back: "Modelo que permite acesso on-line a um conjunto compartilhado de recursos computacionais configuráveis." },
+            { front: "Os três níveis de órgãos do SEIG (Art. 2º)", back: "Órgão Superior, Órgão Executivo e Órgãos Setoriais." },
+            { front: "Órgão Superior de TIC do SEIG", back: "Conselho de Informática de Governo (COIG)." },
+            { front: "Órgão Executivo de TIC do SEIG", back: "Agência Estadual de Tecnologia da Informação (ATI)." },
+            { front: "Órgãos Setoriais de TIC do SEIG", back: "Comissões de Informática (ou equivalentes) de cada órgão ou entidade." },
+            { front: "Natureza Jurídica da ATI (Art. 3º)", back: "Autarquia sob regime especial." },
+            { front: "Autonomia da ATI", back: "Administrativa e financeira." },
+            { front: "Personalidade Jurídica da ATI", back: "Direito público." },
+            { front: "Sede e foro da ATI", back: "Cidade do Recife." },
+            { front: "Propor política de TIC ao Secretário de Administração", back: "Competência da ATI (Art. 4º, I)." },
+            { front: "Definir padrões técnicos para hardware e software", back: "Competência da ATI (Art. 4º, III)." },
+            { front: "Gestão da Rede de Comunicação de Dados (RCD)", back: "Competência da ATI (Art. 4º, V)." },
+            { front: "Operação do Data Center do Governo", back: "Compete à ATI especificar, executar, supervisionar e acompanhar a operação." },
+            { front: "Aquisições Corporativas de TIC (Objetivo)", back: "Promover economia de escala e otimização de recursos públicos (Art. 4º, IX)." },
+            { front: "Direção superior da ATI (Composição)", back: "Conselho de Administração e um Diretor-Presidente (Art. 5º)." },
+            { front: "Presidente do Conselho de Administração da ATI", back: "O Secretário de Administração (SAD)." },
+            { front: "Regime Jurídico dos servidores da ATI (Art. 12)", back: "Estatutário, regido pela Lei Estadual nº 6.123/1968." },
+            { front: "Recrutamento para cargos permanentes da ATI", back: "Concurso público de provas ou de provas e títulos." },
+            { front: "Cargo de Nível Superior na ATI", back: "Analista em Gestão de Tecnologia da Informação e Comunicação." },
+            { front: "Carga Horária Semanal do Analista TIC", back: "40 horas semanais." },
+            { front: "Quantitativo de vagas (Analista TIC) na criação", back: "30 (trinta) vagas." },
+            { front: "Símbolo do cargo CDA-5", back: "Cargo comissionado de Direção e Assessoramento 5." },
+            { front: "Significado da sigla FGS", back: "Função Gratificada de Supervisão (Anexo II)." },
+            { front: "Governança de dados governamentais", back: "Competência da ATI instituir normas e padrões de tratamento (Art. 4º, X)." },
+            { front: "Gestão do Plano Estratégico de TIC do Estado", back: "Competência da ATI (Art. 4º, XIV)." },
+            { front: "Sistematização do Contact-Center do Estado", back: "Competência da ATI (Art. 4º, XIII)." },
+            { front: "Votação no Conselho da ATI", back: "Deliberações tomadas por maioria de votos (Art. 5º)." },
+            { front: "Aprovação do Regulamento Interno da ATI", back: "Compete ao Conselho de Administração (Art. 6º, V)." },
+            { front: "Extinção da ATI (Destino dos bens)", back: "Reversão ao patrimônio do Estado de Pernambuco (Art. 8º)." },
+            { front: "Fonte de Receita: Dotações Orçamentárias", back: "Principal fonte de receita da ATI (Art. 9º, I)." },
+            { front: "Ano Fiscal da ATI", back: "Coincide com o ano civil (1º Jan a 31 Dez)." },
+            { front: "Órgãos Setoriais (Exemplos)", back: "Unidades de informática de secretarias, autarquias ou fundações estaduais." },
+            { front: "Papel do COIG", back: "Órgão Superior deliberativo para diretrizes estratégicas." },
+            { front: "Normas de auditoria de sistemas", back: "ATI propõe normas de segurança e auditoria (Art. 4º, IV)." },
+            { front: "Acompanhar prazos e qualidade de projetos TIC", back: "Competência da ATI (Art. 4º, VIII)." },
+            { front: "Parecer técnico em contratações de TIC", back: "Competência da ATI em processos corporativos (Art. 4º, XI)." },
+            { front: "Avaliação periódica do ambiente de TIC", back: "Compete à ATI avaliar o alinhamento estratégico (Art. 4º, XII)." },
+            { front: "Bens da ATI (Privilégios)", back: "Bens públicos (impenhoráveis e não sujeitos a usucapião)." },
+            { front: "Receita: Doações e Legados", back: "São permitidos e integram a receita da ATI (Art. 9º, V)." },
+            { front: "Provimento do Diretor-Presidente", back: "Livre nomeação e exoneração pelo Governador." },
+            { front: "Vínculo Técnico das Comissões Setoriais", back: "Devem seguir os padrões e normas emitidos pela ATI." },
+            { front: "A RCD integra quais órgãos?", back: "Órgãos e entidades do Poder Executivo Estadual." },
+            { front: "Gestão financeira da ATI (Competência)", back: "Compete ao Diretor-Presidente, sob supervisão do Conselho." },
+            { front: "Vagas CDA-5 na criação da ATI", back: "03 (três) vagas." },
+            { front: "Vagas FGS-1 na criação da ATI", back: "03 (três) vagas." },
+            { front: "Vagas FGS-2 na criação da ATI", back: "06 (seis) vagas." },
+            { front: "Consultoria técnica à SAD (Quem faz?)", back: "ATI (Art. 4º, VII)." },
+            { front: "Vinculação do SEIG na redação de 2018", back: "Secretaria de Administração (SAD)." },
+            { front: "ATI possui personalidade de direito público?", back: "Sim (Autarquia)." },
+            { front: "Vencimento base inicial (Analista 2006)", back: "R$ 3.100,00." },
+            { front: "Interação de sistemas heterogêneos", back: "Capacidade de Interoperabilidade." },
+            { front: "Auditoria de segurança de dados", back: "Atribuição normativa da ATI." },
+            { front: "Quem aprova planos de aplicação da ATI?", back: "Conselho de Administração (Art. 6º, II)." },
+            { front: "SAD (Órgão supervisor do sistema)", back: "Secretaria de Administração." },
+            { front: "Alienação de bens móveis (Quem autoriza?)", back: "Conselho de Administração (Art. 6º, IV)." },
+            { front: "Mudança de 'Informática' para 'TIC' (Lei)", back: "Lei nº 16.379/2018." },
+            { front: "Cessão de servidores para a ATI", back: "Permitida, conforme parágrafo único do Art. 12." },
+            { front: "Órgão de controle externo da ATI", back: "Tribunal de Contas do Estado de Pernambuco (TCE-PE)." },
+            { front: "Execução setorial da política de TIC", back: "Papel das Comissões de Informática." },
+            { front: "TIC (Significado na lei)", back: "Tecnologia da Informação e Comunicação." },
+            { front: "Vantagem da Governança de TIC no Estado", back: "Garantir que a tecnologia suporte as metas do governo." },
+            { front: "Definição de Nuvem na Lei", back: "Acesso on-line a recursos configuráveis compartilhados." },
+            { front: "Ecossistema de TIC (Composição)", back: "Pessoas, processos, tecnologia e dados." },
+            { front: "SEIG abrange Prefeituras?", back: "Não, abrange o Poder Executivo Estadual." },
+            { front: "Especificação técnica de bens de TIC", back: "Compete à ATI (Art. 4º, VI)." },
+            { front: "Autarquia Especial conferida à ATI", back: "Natureza jurídica que garante autonomia técnica e financeira." },
+            { front: "Remuneração Analista (Localização)", back: "Anexo III da Lei 12.985." },
+            { front: "Nomeação do Conselho da ATI", back: "Atribuição do Governador do Estado." },
+            { front: "Convênios com entes federais", back: "Fonte de receita prevista no Art. 9º, II." },
+            { front: "Publicação da Lei 12.985", back: "2 de janeiro de 2006." },
+            { front: "Normas operacionais da ATI", back: "Compete ao Conselho fixar diretrizes e normas." },
+            { front: "A ATI tem fins lucrativos?", back: "Não." },
+            { front: "CDA vs FGS", back: "CDA é comissionado; FGS é para servidor efetivo." },
+            { front: "Monitoramento de qualidade de TI", back: "Compete à ATI (Art. 4º, VIII)." },
+            { front: "Data Center (Gestão)", back: "Atribuição centralizada na ATI." },
+            { front: "RCD (Nome da rede)", back: "Rede de Comunicação de Dados." },
+            { front: "Vagas iniciais Analista TIC", back: "30." },
+            { front: "Formação para Analista TIC", back: "Nível Superior." },
+            { front: "Presidente do Conselho da ATI", back: "Secretário de Administração (SAD)." },
+            { front: "SEIG é um sistema articulado?", back: "Sim, integra órgãos do Poder Executivo." },
+            { front: "Analista TIC é cargo estatutário?", back: "Sim (Art. 12)." },
+            { front: "A lei trata de 'Informática' após 2018?", back: "Não, utiliza o termo 'TIC'." },
+            { front: "O que é 'Solução Transversal' de TIC?", back: "Solução Corporativa de TIC." },
+            { front: "ATI atua em qual administração?", back: "Administração Indireta." },
+            { front: "Governança de dados governamentais (Regra)", back: "Normas estabelecidas pela ATI." },
+            { front: "Hardware padronizado (Importância)", back: "Garantir interoperabilidade e economia de escala." },
+            { front: "Data Center Central (Localização)", back: "Controlado pela ATI." },
+            { front: "RCD conecta quais Poderes?", back: "Foco no Poder Executivo Estadual." },
+            { front: "Analista TIC faz parte do SEIG?", back: "Sim, como quadro técnico da ATI (Órgão Executivo)." },
+            { front: "Política de TIC (Quem formula?)", back: "SEIG, coordenado pela SAD." },
+            { front: "Interoperabilidade (Troca de dados)", back: "Permite que sistemas diferentes 'conversem'." },
+            { front: "Recursos em nuvem são 'configuráveis'?", back: "Sim, conforme Art. 1º-A, V." },
+            { front: "Vigência da Lei 12.985", back: "Desde 2 de janeiro de 2006." }
+        ];
+
+        // --- STATE MANAGEMENT ---
+        let deck = [...questions];
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        // --- ELEMENTS ---
+        const cardInner = document.getElementById('card-inner');
+        const frontText = document.getElementById('card-front-text');
+        const backText = document.getElementById('card-back-text');
+        const progressText = document.getElementById('progress-text');
+        const progressBar = document.getElementById('progress-bar');
+
+        // --- FUNCTIONS ---
+        function updateDisplay() {
+            // Reset flipping state when changing card
+            isFlipped = false;
+            cardInner.classList.remove('is-flipped');
+            
+            // Set content after a short delay if it was flipped to avoid text jumping
+            setTimeout(() => {
+                const card = deck[currentIndex];
+                frontText.textContent = card.front;
+                backText.textContent = card.back;
+            }, isFlipped ? 300 : 0);
+            
+            // Update Progress
+            progressText.textContent = `${currentIndex + 1} / ${deck.length}`;
+            progressBar.style.width = `${((currentIndex + 1) / deck.length) * 100}%`;
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            if (isFlipped) {
+                cardInner.classList.add('is-flipped');
+            } else {
+                cardInner.classList.remove('is-flipped');
+            }
+        }
+
+        function nextCard() {
+            if (currentIndex < deck.length - 1) {
+                currentIndex++;
+                updateDisplay();
+            }
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateDisplay();
+            }
+        }
+
+        function shuffleDeck() {
+            // Fisher-Yates shuffle
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            currentIndex = 0;
+            updateDisplay();
+        }
+
+        // --- KEYBOARD LISTENERS ---
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault(); // Prevent scrolling
+                flipCard();
+            } else if (e.code === 'ArrowRight') {
+                nextCard();
+            } else if (e.code === 'ArrowLeft') {
+                prevCard();
+            }
+        });
+
+        // Initialize
+        updateDisplay();
+    </script>
+</body>
+</html>
